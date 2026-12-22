@@ -43,6 +43,7 @@ export function createWorld() {
   const towns = [];
   const bossSites = [];
   const poi = [];
+  const chests = [];
 
   const idx = (x, y) => y * w + x;
   const inBounds = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
@@ -154,6 +155,23 @@ export function createWorld() {
         }
       }
     }
+
+    // a soul chest inside each house
+    buildings.forEach((b, i) => {
+      const tx = cx + b.ox + Math.floor(b.bw / 2);
+      const ty = cy + b.oy + Math.floor(b.bh / 2);
+      chests.push({
+        id: `${def.id}_chest_${i}`,
+        x: tx * T + T / 2,
+        y: ty * T + T / 2,
+        hp: 30,
+        maxHp: 30,
+        broken: false,
+        hitFlash: 0,
+        souls: 45 + Math.floor(Math.random() * 55),
+        bob: Math.random() * Math.PI * 2,
+      });
+    });
 
     // central plaza marker (path)
     for (let y = cy - 1; y <= cy + 1; y++) {
@@ -286,7 +304,7 @@ export function createWorld() {
   for (const p of poiSpots) poi.push(p);
 
   return {
-    w, h, tiles, decor, towns, bossSites, poi,
+    w, h, tiles, decor, towns, bossSites, poi, chests,
     idx, inBounds, get, set,
     widthPx: w * T,
     heightPx: h * T,

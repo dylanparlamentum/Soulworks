@@ -354,6 +354,7 @@ export class Game {
       killCount: this.state.killCount,
       discoveredTowns: Array.from(this.state.discoveredTowns),
       bossDefeated: this.state.world.bossSites.filter(b => b.defeated).map(b => b.bossId),
+      brokenChests: this.state.world.chests.filter(c => c.broken).map(c => c.id),
     };
     localStorage.setItem(CONFIG.SAVE_KEY, JSON.stringify(data));
   }
@@ -396,6 +397,10 @@ export class Game {
     const defeated = new Set(data.bossDefeated || []);
     for (const bs of this.state.world.bossSites) {
       if (defeated.has(bs.bossId)) bs.defeated = true;
+    }
+    const brokenChests = new Set(data.brokenChests || []);
+    for (const chest of this.state.world.chests) {
+      if (brokenChests.has(chest.id)) { chest.broken = true; chest.hp = 0; }
     }
 
     this.state.enemies = [];
@@ -1012,6 +1017,19 @@ export class Game {
         color: '#e8dfc9'
       });
     }
+    // chests can be smashed for souls
+    for (const chest of this.state.world.chests) {
+      if (chest.broken) continue;
+      const d = dist(p, chest);
+      if (d > range + 22) continue;
+      const a = angleTo(p, chest);
+      let diff = Math.atan2(Math.sin(a - p.facing), Math.cos(a - p.facing));
+      if (Math.abs(diff) <= arc / 2 + 0.35) {
+        this.damageChest(chest, dmg);
+        hitAny = true;
+      }
+    }
+
     // small lunge
     moveWithCollision(this.state.world, p, Math.cos(p.facing) * 6, Math.sin(p.facing) * 6);
     if (!hitAny) {
@@ -1020,19 +1038,85 @@ export class Game {
     }
   }
 
+  damageChest(chest, amount) {
+    if (chest.broken) return;
+    chest.hp -= amount;
+    chest.hitFlash = 0.12;
+    this.spawnFloatText(chest.x, chest.y - 22, `${Math.round(amount)}`, '#f0d8b0');
+    for (let i = 0; i < 4; i++) {
+      const a = Math.random() * Math.PI * 2;
+      this.state.particles.push({
+        x: chest.x, y: chest.y - 4,
+        vx: Math.cos(a) * 60, vy: Math.sin(a) * 60 - 30,
+        life: 0.3, maxLife: 0.3, size: 2, color: '#b08a5a',
+      });
+    }
+    if (chest.hp <= 0) this.breakChest(chest);
+  }
+
+  breakChest(chest) {
+    if (chest.broken) return;
+    chest.broken = true;
+    chest.hp = 0;
+    const p = this.state.player;
+    const souls = chest.souls;
+    p.souls += souls;
+    this.giveXp(Math.round(souls * 0.35));
+    this.spawnFloatText(chest.x, chest.y - 26, `+${souls} souls`, '#7fd9c8');
+    this.state.camera.shake = 0.12;
+    this.state.camera.shakeMag = 4;
+    // splinter burst + golden coins
+    this.burst(chest.x, chest.y - 4, '#a07a4a', 16, 110, 2.5);
+    for (let i = 0; i < 10; i++) {
+      const a = Math.random() * Math.PI * 2;
+      this.state.particles.push({
+        x: chest.x, y: chest.y - 4,
+        vx: Math.cos(a) * (40 + Math.random() * 90),
+        vy: Math.sin(a) * (40 + Math.random() * 60) - 60,
+        life: 0.5 + Math.random() * 0.3, maxLife: 0.8,
+        size: 2 + Math.random() * 2, color: '#f4d98a',
+      });
+    }
+    const el = document.getElementById('pickup-toast');
+    if (el) {
+      el.innerHTML = `<span class="loot-sub">CHEST PLUNDERED</span><span class="loot-name legendary">+${souls} Souls</span><span class="loot-sub">BROKEN OPEN</span>`;
+      el.classList.remove('hidden');
+      this.state.ui.toastTimer = 2600;
+    }
+    this.syncHUD();
+    this.saveGame();
+  }
+
   playerShoot() {
     const p = this.state.player;
     if (p.bowCooldown > 0 || p.dashTime > 0) return;
     p.bowCooldown = this.playerBowCooldown(p);
     p.guarding = false;
+
+    // Auto-aim: snap to the best nearby enemy (prefers close targets in front)
+    let aim = p.facing;
+    let bestScore = Infinity;
+    for (const e of this.state.enemies) {
+      if (e.dead) continue;
+      const d = dist(p, e);
+      if (d > 620) continue;
+      const a = angleTo(p, e);
+      const diff = Math.abs(Math.atan2(Math.sin(a - p.facing), Math.cos(a - p.facing)));
+      const score = d + diff * 110;
+      if (score < bestScore) { bestScore = score; aim = a; }
+    }
+    p.facing = aim;
+    p.dirX = Math.cos(aim);
+    p.dirY = Math.sin(aim);
+
     const speed = 620;
     const dmg = this.playerBowDamage(p);
     this.state.projectiles.push({
       owner: 'player',
-      x: p.x + Math.cos(p.facing) * 18,
-      y: p.y + Math.sin(p.facing) * 18,
-      vx: Math.cos(p.facing) * speed,
-      vy: Math.sin(p.facing) * speed,
+      x: p.x + Math.cos(aim) * 18,
+      y: p.y + Math.sin(aim) * 18,
+      vx: Math.cos(aim) * speed,
+      vy: Math.sin(aim) * speed,
       radius: 4,
       dmg,
       life: 1.6,
@@ -1323,6 +1407,11 @@ export class Game {
     for (const ft of this.state.floatTexts) { ft.y += ft.vy * dt; ft.life -= dt; }
     this.state.floatTexts = this.state.floatTexts.filter(ft => ft.life > 0);
 
+    // Chests settle after being struck
+    for (const chest of this.state.world.chests) {
+      chest.hitFlash = Math.max(0, (chest.hitFlash || 0) - dt);
+    }
+
     // Camera
     this.updateCamera(dt);
 
@@ -1557,12 +1646,24 @@ export class Game {
       }
 
       if (pr.owner === 'player') {
+        let hitSomething = false;
         for (const e of this.state.enemies) {
           if (e.dead) continue;
           if (dist(pr, e) < pr.radius + e.radius) {
             this.damageEnemy(e, pr.dmg, Math.atan2(pr.vy, pr.vx), 120);
             pr.life = 0;
+            hitSomething = true;
             break;
+          }
+        }
+        if (!hitSomething) {
+          for (const chest of this.state.world.chests) {
+            if (chest.broken) continue;
+            if (dist(pr, chest) < pr.radius + 18) {
+              this.damageChest(chest, pr.dmg);
+              pr.life = 0;
+              break;
+            }
           }
         }
       } else if (pr.owner === 'enemy') {
@@ -1629,6 +1730,7 @@ export class Game {
     this.drawGroundDetails(ctx, cam, w, h);
     this.drawLoot(ctx);
     this.drawTowns(ctx);
+    this.drawChests(ctx);
     this.drawNPCs(ctx);
     this.drawShadowsAndEntities(ctx);
     this.drawProjectiles(ctx);
@@ -1870,6 +1972,95 @@ export class Game {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#d7c8a0';
         ctx.fillText(town.name, town.x, town.y - 110);
+        ctx.restore();
+      }
+    }
+  }
+
+  drawChests(ctx) {
+    for (const chest of this.state.world.chests) {
+      const bob = chest.broken ? 0 : Math.sin(this.state.time * 2 + chest.bob) * 1.5;
+      const x = chest.x;
+      const y = chest.y + bob;
+
+      // shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.beginPath();
+      ctx.ellipse(x, chest.y + 12, 15, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (chest.broken) {
+        // splintered remains
+        ctx.fillStyle = '#3a2c22';
+        ctx.fillRect(x - 14, y - 2, 28, 10);
+        ctx.fillStyle = '#241a14';
+        ctx.fillRect(x - 11, y - 4, 22, 5);
+        ctx.fillStyle = '#5a4632';
+        ctx.fillRect(x - 16, y + 6, 8, 4);
+        ctx.fillRect(x + 9, y + 5, 7, 4);
+        ctx.strokeStyle = 'rgba(215,180,106,0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x - 10, y + 2); ctx.lineTo(x + 10, y + 5); ctx.stroke();
+        continue;
+      }
+
+      // golden glow around intact chest
+      const glow = 0.16 + Math.sin(this.state.time * 2.4 + chest.bob) * 0.05;
+      ctx.save();
+      ctx.globalAlpha = glow;
+      ctx.fillStyle = '#f4d98a';
+      ctx.beginPath(); ctx.arc(x, y - 2, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      if (chest.hitFlash > 0) ctx.filter = 'brightness(1.7)';
+
+      // body
+      ctx.fillStyle = '#6a4a2c';
+      this.roundRect(ctx, x - 14, y - 8, 28, 18, 3); ctx.fill();
+      // lid
+      ctx.fillStyle = '#7a5836';
+      this.roundRect(ctx, x - 14, y - 13, 28, 9, 4); ctx.fill();
+      // dark banding
+      ctx.fillStyle = '#3a2a1c';
+      ctx.fillRect(x - 14, y - 5, 28, 3);
+      ctx.fillRect(x - 15, y - 12, 3, 21);
+      ctx.fillRect(x + 12, y - 12, 3, 21);
+      // gold trim
+      ctx.strokeStyle = '#c8a050';
+      ctx.lineWidth = 1.5;
+      this.roundRect(ctx, x - 14, y - 13, 28, 22, 4); ctx.stroke();
+      // lock
+      ctx.fillStyle = '#e8c060';
+      ctx.fillRect(x - 3, y - 6, 6, 7);
+      ctx.fillStyle = '#7a5a20';
+      ctx.fillRect(x - 1, y - 3, 2, 3);
+      // tiny sparkle
+      const sp = Math.sin(this.state.time * 3 + chest.bob);
+      if (sp > 0.6) {
+        ctx.fillStyle = 'rgba(255,240,200,0.8)';
+        ctx.fillRect(x + 8, y - 14, 2, 2);
+        ctx.fillRect(x + 10, y - 16, 1, 1);
+      }
+
+      ctx.filter = 'none';
+
+      // damage bar
+      if (chest.hp < chest.maxHp) {
+        ctx.fillStyle = 'rgba(0,0,0,0.7)';
+        ctx.fillRect(x - 16, y - 22, 32, 4);
+        ctx.fillStyle = '#c8a050';
+        ctx.fillRect(x - 16, y - 22, 32 * clamp(chest.hp / chest.maxHp, 0, 1), 4);
+      }
+
+      // hint when close
+      const d = dist(this.state.player, chest);
+      if (d < 90) {
+        ctx.save();
+        ctx.globalAlpha = clamp(1 - (d - 60) / 30, 0.25, 1);
+        ctx.font = '9px Cinzel, serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#e8d8b0';
+        ctx.fillText('STRIKE TO BREAK', x, y - 30);
         ctx.restore();
       }
     }
