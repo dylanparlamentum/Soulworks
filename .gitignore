@@ -1,0 +1,17 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Node
+node_modules/
+
+# Other folders in this workspace (not part of Soulworks)
+crownwar/
+inkwar/
+polycircle/
+polycircle-main/

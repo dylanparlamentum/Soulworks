@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soulworks</title>
+  <meta name="description" content="Soulworks - A dark action RPG. Fight minions, slay bosses, and forge your legend." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game"></canvas>
+
+    <!-- Vignette / atmosphere overlays -->
+    <div id="vignette"></div>
+    <div id="damage-flash"></div>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="player-panel ornate">
+          <div class="panel-inner">
+            <div class="player-name-row">
+              <span class="sigil">✦</span>
+              <span id="player-name" class="player-name">The Wanderer</span>
+              <span class="sigil">✦</span>
+            </div>
+            <div class="bar-block">
+              <div class="bar-label"><span>VITALITY</span><span id="hp-text" class="bar-num">100 / 100</span></div>
+              <div class="bar hp-bar"><div id="hp-fill" class="bar-fill hp-fill" style="width:100%"></div><div class="bar-glow"></div></div>
+            </div>
+            <div class="bar-block">
+              <div class="bar-label"><span>SOUL</span><span id="xp-text" class="bar-num">0 / 100</span></div>
+              <div class="bar xp-bar"><div id="xp-fill" class="bar-fill xp-fill" style="width:0%"></div><div class="bar-glow"></div></div>
+            </div>
+            <div class="stat-row">
+              <div class="stat-pill" title="Level"><span class="stat-icon">☽</span><span class="stat-label">LV</span><span id="stat-level" class="stat-val">1</span></div>
+              <div class="stat-pill" title="Souls (currency)"><span class="stat-icon">◆</span><span class="stat-label">SOULS</span><span id="stat-souls" class="stat-val">0</span></div>
+              <div class="stat-pill" title="Kills"><span class="stat-icon">⚔</span><span class="stat-label">SLAIN</span><span id="stat-kills" class="stat-val">0</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="boss-panel ornate hidden" id="boss-panel">
+          <div class="panel-inner">
+            <div class="boss-name-row">
+              <span class="sigil danger">☠</span>
+              <span id="boss-name" class="boss-name">BOSS</span>
+              <span class="sigil danger">☠</span>
+            </div>
+            <div class="bar boss-hp-bar"><div id="boss-hp-fill" class="bar-fill boss-fill" style="width:100%"></div><div class="bar-glow"></div></div>
+            <div class="boss-sub" id="boss-sub">A dread presence looms...</div>
+          </div>
+        </div>
+
+        <div class="zone-panel ornate">
+          <div class="panel-inner zone-inner">
+            <div class="zone-label">REGION</div>
+            <div id="zone-name" class="zone-name">The Forgotten Expanse</div>
+            <div id="zone-danger" class="zone-danger">DANGER: I</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="equipment-panel ornate">
+          <div class="panel-inner equip-inner">
+            <div class="equip-title">ARMAMENT</div>
+            <div class="equip-slots">
+              <div class="equip-slot" id="slot-sword">
+                <div class="slot-icon" id="icon-sword">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.5 4.5l5 5L8 21l-5-1 1-5L14.5 4.5z"/><path d="M12 7l5 5"/><path d="M3 20l2-2"/></svg>
+                </div>
+                <div class="slot-info">
+                  <div class="slot-label">SWORD</div>
+                  <div class="slot-name" id="name-sword">Rusty Blade</div>
+                  <div class="slot-rarity common" id="rarity-sword">COMMON</div>
+                </div>
+                <div class="slot-key">[1]</div>
+              </div>
+              <div class="equip-slot" id="slot-shield">
+                <div class="slot-icon" id="icon-shield">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/></svg>
+                </div>
+                <div class="slot-info">
+                  <div class="slot-label">SHIELD</div>
+                  <div class="slot-name" id="name-shield">Splintered Buckler</div>
+                  <div class="slot-rarity common" id="rarity-shield">COMMON</div>
+                </div>
+                <div class="slot-key">[2]</div>
+              </div>
+              <div class="equip-slot" id="slot-bow">
+                <div class="slot-icon" id="icon-bow">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 19c4-1 8-5 11-11"/><path d="M5 5c1 4 5 8 11 11"/><path d="M5 5l14 14"/><path d="M7 19l-2 0 0-2"/></svg>
+                </div>
+                <div class="slot-info">
+                  <div class="slot-label">BOW</div>
+                  <div class="slot-name" id="name-bow">Frayed Shortbow</div>
+                  <div class="slot-rarity common" id="rarity-bow">COMMON</div>
+                </div>
+                <div class="slot-key">[3]</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="abilities-panel ornate">
+          <div class="panel-inner abilities-inner">
+            <div class="ability" id="ab-attack">
+              <div class="ability-key">LMB / J</div>
+              <div class="ability-icon">⚔</div>
+              <div class="ability-name">STRIKE</div>
+              <div class="ability-cd"><div class="ability-cd-fill" id="cd-attack"></div></div>
+            </div>
+            <div class="ability" id="ab-bow">
+              <div class="ability-key">RMB / K</div>
+              <div class="ability-icon">➶</div>
+              <div class="ability-name">LOOSE</div>
+              <div class="ability-cd"><div class="ability-cd-fill" id="cd-bow"></div></div>
+            </div>
+            <div class="ability" id="ab-shield">
+              <div class="ability-key">SPACE</div>
+              <div class="ability-icon">⛨</div>
+              <div class="ability-name">GUARD</div>
+              <div class="ability-cd"><div class="ability-cd-fill" id="cd-shield"></div></div>
+            </div>
+            <div class="ability" id="ab-dash">
+              <div class="ability-key">SHIFT</div>
+              <div class="ability-icon">✧</div>
+              <div class="ability-name">DASH</div>
+              <div class="ability-cd"><div class="ability-cd-fill" id="cd-dash"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="minimap-panel ornate">
+          <div class="panel-inner minimap-inner">
+            <div class="equip-title">CARTOGRAPH</div>
+            <canvas id="minimap" width="180" height="180"></canvas>
+            <div class="minimap-hint">[M] expand</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="pickup-toast" class="pickup-toast hidden"></div>
+      <div id="interact-prompt" class="interact-prompt hidden"><span class="keycap">E</span> <span id="interact-text">Speak</span></div>
+      <div id="wave-banner" class="wave-banner hidden"></div>
+    </div>
+
+    <!-- Dialogue -->
+    <div id="dialogue" class="dialogue hidden">
+      <div class="dialogue-frame ornate">
+        <div class="panel-inner dialogue-inner">
+          <div class="dialogue-portrait" id="dialogue-portrait">
+            <div class="portrait-sigil" id="portrait-sigil">☗</div>
+          </div>
+          <div class="dialogue-body">
+            <div class="dialogue-name" id="dialogue-name">???</div>
+            <div class="dialogue-text" id="dialogue-text"></div>
+            <div class="dialogue-choices" id="dialogue-choices"></div>
+            <div class="dialogue-hint">[E] continue</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inventory / Menu overlay -->
+    <div id="menu" class="menu hidden">
+      <div class="menu-frame ornate">
+        <div class="panel-inner menu-inner">
+          <div class="menu-header">
+            <div class="menu-title"><span class="sigil">✦</span> SOUL LEDGER <span class="sigil">✦</span></div>
+            <div class="menu-tabs">
+              <button class="menu-tab active" data-tab="inventory">INVENTORY</button>
+              <button class="menu-tab" data-tab="stats">ATTRIBUTES</button>
+              <button class="menu-tab" data-tab="map">MAP</button>
+            </div>
+            <button class="menu-close" id="menu-close">✕</button>
+          </div>
+          <div class="menu-body">
+            <div class="menu-page" id="page-inventory">
+              <div class="inv-grid" id="inv-grid"></div>
+              <div class="inv-detail" id="inv-detail">
+                <div class="inv-detail-empty">Select an item to inspect it.</div>
+              </div>
+            </div>
+            <div class="menu-page hidden" id="page-stats">
+              <div class="stats-page" id="stats-page"></div>
+            </div>
+            <div class="menu-page hidden" id="page-map">
+              <div class="big-map-wrap">
+                <canvas id="bigmap" width="720" height="520"></canvas>
+                <div class="big-map-legend">
+                  <span><i class="dot dot-town"></i>Town</span>
+                  <span><i class="dot dot-boss"></i>Boss</span>
+                  <span><i class="dot dot-player"></i>You</span>
+                  <span><i class="dot dot-poi"></i>Point of Interest</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="menu-footer">[TAB] close &nbsp;·&nbsp; [1-3] equip selected &nbsp;·&nbsp; [F] drop</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title Screen -->
+    <div id="title-screen" class="title-screen">
+      <div class="title-bg">
+        <canvas id="title-canvas"></canvas>
+      </div>
+      <div class="title-content">
+        <div class="title-eyebrow">A FORSAKEN REALM AWAITS</div>
+        <h1 class="title-logo">
+          <span class="title-logo-main">SOULWORKS</span>
+          <span class="title-logo-sub">OF RUIN & REBIRTH</span>
+        </h1>
+        <div class="title-divider">
+          <span class="line"></span><span class="diamond">◆</span><span class="line"></span>
+        </div>
+        <p class="title-tagline">Fight without end. Gather lost power. Find the towns that remember.</p>
+        <div class="title-menu">
+          <button class="title-btn primary" id="btn-new-game">
+            <span class="btn-ornament">✦</span>
+            <span class="btn-text">BEGIN THE DESCENT</span>
+            <span class="btn-ornament">✦</span>
+          </button>
+          <button class="title-btn" id="btn-continue">
+            <span class="btn-ornament">◇</span>
+            <span class="btn-text">CONTINUE</span>
+            <span class="btn-ornament">◇</span>
+          </button>
+          <button class="title-btn" id="btn-how">
+            <span class="btn-ornament">◇</span>
+            <span class="btn-text">HOW TO PLAY</span>
+            <span class="btn-ornament">◇</span>
+          </button>
+        </div>
+        <div class="title-footer">WASD move &nbsp;·&nbsp; LMB strike &nbsp;·&nbsp; RMB loose arrow &nbsp;·&nbsp; SPACE guard &nbsp;·&nbsp; SHIFT dash &nbsp;·&nbsp; E interact &nbsp;·&nbsp; TAB ledger</div>
+      </div>
+      <div class="title-vignette"></div>
+    </div>
+
+    <!-- How to play modal -->
+    <div id="how-modal" class="modal hidden">
+      <div class="modal-frame ornate">
+        <div class="panel-inner modal-inner">
+          <div class="modal-title"><span class="sigil">✦</span> THE PATH AHEAD <span class="sigil">✦</span></div>
+          <div class="modal-body">
+            <div class="how-grid">
+              <div class="how-item"><div class="how-key">W A S D</div><div class="how-desc">Move through the fallen realm</div></div>
+              <div class="how-item"><div class="how-key">LMB / J</div><div class="how-desc">Strike with your sword</div></div>
+              <div class="how-item"><div class="how-key">RMB / K</div><div class="how-desc">Loose an arrow from your bow</div></div>
+              <div class="how-item"><div class="how-key">SPACE</div><div class="how-desc">Raise your shield to guard</div></div>
+              <div class="how-item"><div class="how-key">SHIFT</div><div class="how-desc">Dash through danger</div></div>
+              <div class="how-item"><div class="how-key">E</div><div class="how-desc">Speak with souls you meet</div></div>
+              <div class="how-item"><div class="how-key">TAB / I</div><div class="how-desc">Open your Soul Ledger</div></div>
+              <div class="how-item"><div class="how-key">M</div><div class="how-desc">Expand the cartograph</div></div>
+            </div>
+            <p class="how-note">Minions haunt the wilds without end. Slay them for souls and loot. Seek out the great bosses that guard the realm's secrets. Find the towns — the only safe havens — to rest and trade with those who remain. Gather stronger arms: swords, shields, and bows from common to <span class="r-mythical">mythical</span>.</p>
+          </div>
+          <button class="title-btn small" id="btn-how-close"><span class="btn-text">RETURN</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Death screen -->
+    <div id="death-screen" class="death-screen hidden">
+      <div class="death-content">
+        <div class="death-eyebrow">YOUR SOUL FRACTURES</div>
+        <div class="death-title">FALLEN</div>
+        <div class="death-divider"><span class="line"></span><span class="diamond">◆</span><span class="line"></span></div>
+        <p class="death-quote" id="death-quote">"Even in ruin, the will endures."</p>
+        <div class="death-stats" id="death-stats"></div>
+        <button class="title-btn primary" id="btn-respawn">
+          <span class="btn-ornament">✦</span>
+          <span class="btn-text">RISE AGAIN</span>
+          <span class="btn-ornament">✦</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
