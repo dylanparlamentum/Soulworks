@@ -173,7 +173,7 @@ export function createWorld() {
       cx, cy,
       x: cx * T, y: cy * T,
       radius: CONFIG.TOWN_SAFE_RADIUS,
-      spawn: { x: cx * T, y: (cy + 6) * T },
+      spawn: { x: cx * T, y: cy * T },
       npcs: def.npcs || [],
       shrine: { x: (cx + 3) * T, y: (cy - 2) * T },
     };

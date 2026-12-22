@@ -1922,6 +1922,49 @@ export class Game {
     }
   }
 
+  drawLoot(ctx) {
+    for (const drop of this.state.loot) {
+      if (drop.picked) continue;
+      const bob = Math.sin(this.state.time * 3 + drop.bob) * 3;
+      const c = drop.item.color || '#d7b46a';
+      // glow
+      ctx.save();
+      ctx.globalAlpha = 0.25 + Math.sin(this.state.time * 3 + drop.bob) * 0.08;
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(drop.x, drop.y - 6 + bob, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.beginPath();
+      ctx.ellipse(drop.x, drop.y + 9, 9, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // item glyph
+      ctx.save();
+      ctx.translate(drop.x, drop.y - 6 + bob);
+      ctx.strokeStyle = c;
+      ctx.fillStyle = c;
+      ctx.lineWidth = 2;
+      if (drop.item.type === 'sword') {
+        ctx.beginPath(); ctx.moveTo(-5, 6); ctx.lineTo(6, -8); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-7, 4); ctx.lineTo(-3, 8); ctx.stroke();
+      } else if (drop.item.type === 'shield') {
+        ctx.beginPath();
+        ctx.moveTo(0, -8); ctx.lineTo(7, -5); ctx.lineTo(6, 4);
+        ctx.quadraticCurveTo(0, 9, -6, 4); ctx.lineTo(-7, -5);
+        ctx.closePath(); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(-3, 0, 7, -1.1, 1.1); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(3, -7); ctx.lineTo(3, 7); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(3, 0); ctx.lineTo(9, 0); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
   drawShadowsAndEntities(ctx) {
     // gather entities for y-sorting
     const list = [];
