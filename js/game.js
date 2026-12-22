@@ -882,6 +882,7 @@ export class Game {
       if (t.id === 'wraith') return danger >= 2;
       return true;
     });
+    if (typeof forceType === 'string') forceType = ENEMY_TYPES.find(t => t.id === forceType) || null;
     const type = forceType || choice(pool);
     const tier = 1 + (danger - 1) * 0.25 + (p.level - 1) * 0.06;
     const e = {
@@ -2742,6 +2743,7 @@ export class Game {
   }
   shade(hex, percent) {
     // simple hex shade
+    if (typeof hex !== 'string' || !hex.startsWith('#') || hex.length < 7) hex = '#777777';
     const f = parseInt(hex.slice(1),16);
     const t = percent < 0 ? 0 : 255;
     const p = Math.abs(percent)/100;

@@ -8,6 +8,8 @@
 - **Non-stop minion combat** in the wilds, with safe havens in towns
 - **4 boss encounters** with unique names, arena moments, and stronger loot
 - **Loot & upgrades** for **Sword**, **Shield**, and **Bow**
+- **Bow auto-aim** — arrows snap to the nearest enemy in range
+- **Soul chests** hidden inside every house in each town — smash them with your sword (or arrows) for souls
 - **Rarity tiers:** Common, Uncommon, Rare, Epic, Legendary, Mythical
 - **NPC interactions** (dialogue, resting/healing, forging, trading, stat blessings)
 - **Towns** as safe zones with NPCs and services
